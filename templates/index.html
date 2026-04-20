@@ -1,0 +1,1233 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CMRI-QA1.0 — Cardiac MRI Segmentation</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500;600&display=swap');
+
+    :root {
+      --bg: #07090f;
+      --bg2: #0d1018;
+      --bg3: #111826;
+      --border: #1a2235;
+      --bord2: #263350;
+      --text: #dde5f5;
+      --muted: #5f718f;
+      --accent: #3b82f6;
+      --acc2: #60a5fa;
+      --lv: #ef4444;
+      --rv: #f59e0b;
+      --myo: #10b981;
+      --mono: 'Space Mono', monospace;
+      --sans: 'DM Sans', sans-serif;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background-image:
+        linear-gradient(rgba(59, 130, 246, .025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(59, 130, 246, .025) 1px, transparent 1px);
+      background-size: 44px 44px;
+      pointer-events: none;
+    }
+
+    /* ── HEADER ── */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 28px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(7, 9, 15, .92);
+      backdrop-filter: blur(14px);
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+    }
+
+    .logo-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 7px;
+      background: linear-gradient(135deg, #1d4ed8, #3b82f6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+    }
+
+    .logo-name {
+      font-family: var(--mono);
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: .06em;
+      color: var(--text);
+    }
+
+    .logo-name span {
+      color: var(--acc2);
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 6px #22c55e;
+    }
+
+    .status-dot.red {
+      background: #ef4444;
+      box-shadow: 0 0 6px #ef4444;
+    }
+
+    #server-label {
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: .08em;
+      color: var(--muted);
+    }
+
+    /* ── HERO ── */
+    .hero {
+      position: relative;
+      z-index: 5;
+      padding: 44px 28px 28px;
+      text-align: center;
+    }
+
+    .hero h1 {
+      font-size: clamp(26px, 4vw, 44px);
+      font-weight: 600;
+      letter-spacing: -.02em;
+      line-height: 1.2;
+      margin-bottom: 12px;
+    }
+
+    .hero h1 em {
+      font-style: normal;
+      color: var(--acc2);
+    }
+
+    .hero p {
+      font-size: 14px;
+      color: var(--muted);
+      max-width: 560px;
+      margin: 0 auto 22px;
+      line-height: 1.7;
+    }
+
+    .pills {
+      display: flex;
+      gap: 6px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+
+    .pill {
+      font-family: var(--mono);
+      font-size: 9px;
+      letter-spacing: .1em;
+      padding: 3px 9px;
+      border-radius: 20px;
+      border: 1px solid;
+    }
+
+    .pb {
+      border-color: #2563eb;
+      color: var(--acc2);
+      background: rgba(59, 130, 246, .07);
+    }
+
+    .pr {
+      border-color: #dc2626;
+      color: #fca5a5;
+      background: rgba(239, 68, 68, .07);
+    }
+
+    .pa {
+      border-color: #d97706;
+      color: #fcd34d;
+      background: rgba(245, 158, 11, .07);
+    }
+
+    .pg {
+      border-color: #059669;
+      color: #6ee7b7;
+      background: rgba(16, 185, 129, .07);
+    }
+
+    /* ── ARCH STRIP ── */
+    .arch-strip {
+      position: relative;
+      z-index: 5;
+      padding: 18px 28px;
+      max-width: 1160px;
+      margin: 0 auto 24px;
+    }
+
+    .arch-label {
+      font-family: var(--mono);
+      font-size: 9px;
+      letter-spacing: .12em;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    .arch-flow {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .anode {
+      padding: 5px 11px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 500;
+      border: 1px solid;
+      white-space: nowrap;
+    }
+
+    .anode.pre {
+      border-color: #15803d;
+      color: #86efac;
+      background: rgba(21, 128, 61, .08);
+    }
+
+    .anode.enc {
+      border-color: #2563eb;
+      color: var(--acc2);
+      background: rgba(37, 99, 235, .08);
+    }
+
+    .anode.bot {
+      border-color: #b45309;
+      color: #fcd34d;
+      background: rgba(180, 83, 9, .08);
+    }
+
+    .anode.dec {
+      border-color: #6d28d9;
+      color: #c4b5fd;
+      background: rgba(109, 40, 217, .08);
+    }
+
+    .anode.out {
+      border-color: #059669;
+      color: #6ee7b7;
+      background: rgba(5, 150, 105, .08);
+    }
+
+    .aarr {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    /* ── MAIN GRID ── */
+    .main {
+      position: relative;
+      z-index: 5;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      padding: 0 28px 36px;
+      max-width: 1160px;
+      margin: 0 auto;
+    }
+
+    @media(max-width:760px) {
+      .main {
+        grid-template-columns: 1fr;
+        padding: 0 16px 28px;
+      }
+
+      header {
+        padding: 12px 16px;
+      }
+
+      .hero {
+        padding: 28px 16px 18px;
+      }
+
+      .arch-strip {
+        padding: 14px 16px;
+      }
+    }
+
+    /* ── CARD ── */
+    .card {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .card-hdr {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .chdr-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    .chdr-lbl {
+      font-family: var(--mono);
+      font-size: 9px;
+      letter-spacing: .12em;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .card-body {
+      padding: 16px;
+    }
+
+    /* ── UPLOAD ZONE ── */
+    .upload-zone {
+      border: 1.5px dashed var(--bord2);
+      border-radius: 9px;
+      padding: 32px 18px;
+      text-align: center;
+      cursor: pointer;
+      transition: all .18s;
+      position: relative;
+      background: var(--bg3);
+    }
+
+    .upload-zone:hover,
+    .upload-zone.drag {
+      border-color: var(--accent);
+      background: rgba(59, 130, 246, .04);
+    }
+
+    .upload-zone input[type=file] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+      width: 100%;
+      height: 100%;
+    }
+
+    .uz-icon {
+      font-size: 30px;
+      margin-bottom: 10px;
+      opacity: .45;
+    }
+
+    .upload-zone h3 {
+      font-size: 14px;
+      font-weight: 500;
+      margin-bottom: 5px;
+    }
+
+    .upload-zone p {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* ── PREVIEW ── */
+    .preview-wrap {
+      position: relative;
+      border-radius: 9px;
+      overflow: hidden;
+      background: #000;
+      display: none;
+      margin-top: 12px;
+    }
+
+    .preview-wrap img {
+      width: 100%;
+      display: block;
+    }
+
+    .change-btn {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      background: rgba(0, 0, 0, .7);
+      color: var(--muted);
+      border: 1px solid var(--bord2);
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 11px;
+      cursor: pointer;
+      transition: color .15s;
+    }
+
+    .change-btn:hover {
+      color: var(--text);
+    }
+
+    /* ── PIPELINE TRACKER ── */
+    .pipeline {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin: 14px 0;
+    }
+
+    .pstep {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 7px 11px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      font-size: 12px;
+      background: var(--bg3);
+      transition: all .3s;
+    }
+
+    .pstep.active {
+      border-color: var(--accent);
+      background: rgba(59, 130, 246, .06);
+    }
+
+    .pstep.done {
+      border-color: var(--myo);
+      background: rgba(16, 185, 129, .06);
+    }
+
+    @keyframes pulse-b {
+
+      0%,
+      100% {
+        border-color: var(--accent);
+      }
+
+      50% {
+        border-color: var(--acc2);
+        box-shadow: 0 0 10px rgba(96, 165, 250, .25);
+      }
+    }
+
+    .pstep.active {
+      animation: pulse-b 1.3s ease-in-out infinite;
+    }
+
+    .pstep-icon {
+      font-size: 14px;
+      min-width: 20px;
+      text-align: center;
+    }
+
+    .pstep-info {
+      flex: 1;
+    }
+
+    .pstep-name {
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    .pstep-sub {
+      font-size: 10px;
+      color: var(--muted);
+      font-family: var(--mono);
+      margin-top: 1px;
+    }
+
+    .pstep-st {
+      font-family: var(--mono);
+      font-size: 9px;
+      padding: 2px 7px;
+      border-radius: 4px;
+      letter-spacing: .06em;
+    }
+
+    .pstep.waiting .pstep-st {
+      background: rgba(95, 113, 143, .1);
+      color: var(--muted);
+    }
+
+    .pstep.active .pstep-st {
+      background: rgba(59, 130, 246, .15);
+      color: var(--acc2);
+    }
+
+    .pstep.done .pstep-st {
+      background: rgba(16, 185, 129, .15);
+      color: #6ee7b7;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    .spinner {
+      width: 12px;
+      height: 12px;
+      border: 2px solid rgba(255, 255, 255, .15);
+      border-top-color: var(--acc2);
+      border-radius: 50%;
+      animation: spin .65s linear infinite;
+    }
+
+    /* ── BTN ── */
+    .btn {
+      width: 100%;
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 600;
+      font-family: var(--sans);
+      border: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: all .18s;
+      letter-spacing: .01em;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #1d4ed8, #3b82f6);
+      color: #fff;
+    }
+
+    .btn-primary:not(:disabled):hover {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 22px rgba(59, 130, 246, .3);
+    }
+
+    .btn-primary:disabled {
+      opacity: .32;
+      cursor: not-allowed;
+    }
+
+    .btn-green {
+      background: linear-gradient(135deg, #064e3b, #059669);
+      color: #fff;
+      display: none;
+      margin-top: 10px;
+    }
+
+    .btn-green:hover {
+      opacity: .88;
+    }
+
+    /* ── OUTPUT ── */
+    .out-placeholder {
+      border-radius: 9px;
+      background: var(--bg3);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 13px;
+      aspect-ratio: 1;
+    }
+
+    .out-placeholder .opi {
+      font-size: 34px;
+      opacity: .2;
+    }
+
+    .out-img-wrap {
+      display: none;
+      border-radius: 9px;
+      overflow: hidden;
+    }
+
+    .out-img-wrap img {
+      width: 100%;
+      display: block;
+    }
+
+    /* ── LEGEND ── */
+    .legend {
+      display: none;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+
+    .leg-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .leg-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+    }
+
+    /* ── METRICS ── */
+    .metrics-grid {
+      display: none;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 7px;
+      margin-top: 12px;
+    }
+
+    .metric-card {
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 9px 11px;
+      text-align: center;
+    }
+
+    .metric-val {
+      font-family: var(--mono);
+      font-size: 17px;
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+
+    .metric-lbl {
+      font-size: 9px;
+      color: var(--muted);
+      letter-spacing: .07em;
+      text-transform: uppercase;
+    }
+
+    .metric-sub {
+      font-size: 9px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    /* ── DISEASE PANEL ── */
+    .disease-panel {
+      display: none;
+      margin-top: 12px;
+      padding: 13px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--bg3);
+    }
+
+    .dp-title {
+      font-family: var(--mono);
+      font-size: 9px;
+      letter-spacing: .1em;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 9px;
+    }
+
+    .dp-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+    }
+
+    .dp-row:last-of-type {
+      border-bottom: none;
+    }
+
+    .dp-name {
+      color: var(--text);
+    }
+
+    .dbadge {
+      font-family: var(--mono);
+      font-size: 9px;
+      padding: 2px 7px;
+      border-radius: 4px;
+      letter-spacing: .05em;
+    }
+
+    .bl {
+      background: rgba(16, 185, 129, .14);
+      color: #6ee7b7;
+    }
+
+    .bm {
+      background: rgba(245, 158, 11, .14);
+      color: #fcd34d;
+    }
+
+    .bh {
+      background: rgba(239, 68, 68, .14);
+      color: #fca5a5;
+    }
+
+    .bn {
+      background: rgba(95, 113, 143, .1);
+      color: var(--muted);
+    }
+
+    .dp-note {
+      font-size: 9px;
+      color: var(--muted);
+      margin-top: 8px;
+      line-height: 1.5;
+    }
+
+    /* ── TOAST ── */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e293b;
+      border: 1px solid var(--bord2);
+      color: var(--text);
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-size: 13px;
+      z-index: 999;
+      opacity: 0;
+      transition: opacity .3s;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+
+    .toast.err {
+      border-color: var(--lv);
+      color: #fca5a5;
+    }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .fade-up {
+      animation: fadeUp .35s ease forwards;
+    }
+
+    footer {
+      position: relative;
+      z-index: 5;
+      text-align: center;
+      padding: 18px;
+      border-top: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: .07em;
+      color: var(--muted);
+    }
+  </style>
+</head>
+
+<body>
+
+  
+  <div class="toast" id="toast"></div>
+
+  
+  <header>
+    <a class="logo" href="/">
+      <div class="logo-icon">🫀</div>
+      <div class="logo-name">CMRI<span> QA1.0</span></div>
+    </a>
+    <div class="header-right">
+      <div class="status-dot" id="status-dot"></div>
+      <span id="server-label">Checking server…</span>
+    </div>
+  </header>
+
+  
+  <div class="hero">
+    <h1>Cardiac MRI<br><em>Segmentation Analysis</em></h1>
+    <p>Upload a grayscale cardiac MRI slice. Your trained U-Net model runs the full pipeline — ROI normalisation and
+      Log-Gabor edge enhancement — and predicts the segmentation map.</p>
+    <div class="pills">
+      <span class="pill pb">ROI Z-SCORE</span>
+      <span class="pill pb">LOG-GABOR</span>
+      <span class="pill pb">U-NET INFERENCE</span>
+    </div>
+    <div class="pills">
+      <span class="pill pr">LEFT VENTRICLE (LV)</span>
+      <span class="pill pa">RIGHT VENTRICLE (RV)</span>
+      <span class="pill pg">MYOCARDIUM (MYO)</span>
+    </div>
+  </div>
+
+  
+  <div class="arch-strip">
+    <div class="arch-label">▸ Pipeline Architecture — ACDC U-Net</div>
+    <div class="arch-flow">
+      <div class="anode pre">Grayscale MRI</div>
+      <div class="aarr">→</div>
+      <div class="anode pre">ROI norm (μc, σc)</div>
+      <div class="aarr">→</div>
+      <div class="anode pre">Log-Gabor</div>
+      <div class="aarr">→</div>
+      <div class="anode enc">Encoder ×4 + MaxPool</div>
+      <div class="aarr">→</div>
+      <div class="anode bot">Bottleneck 1024ch</div>
+      <div class="aarr">→</div>
+      <div class="anode dec">Decoder ×4 + Upsample</div>
+      <div class="aarr">→</div>
+      <div class="anode out">1×1 Conv → 4-class map</div>
+    </div>
+  </div>
+
+  
+  <div class="main">
+
+    
+    <div>
+      <div class="card">
+        <div class="card-hdr">
+          <div class="chdr-dot"></div>
+          <span class="chdr-lbl">Input — Grayscale MRI Slice</span>
+        </div>
+        <div class="card-body">
+
+          
+          <div class="upload-zone" id="upload-zone">
+            <input type="file" id="file-input" accept="image/*">
+            <div class="uz-icon">🩻</div>
+            <h3>Drop MRI Image Here</h3>
+            <p>PNG · JPEG · TIFF · Grayscale cardiac axial slice</p>
+          </div>
+
+          
+          <div class="preview-wrap" id="preview-wrap">
+            <img id="preview-img" alt="MRI preview">
+            <button class="change-btn" onclick="resetAll()">✕ Change</button>
+          </div>
+
+          
+          <div class="pipeline" id="pipeline">
+            <div class="pstep waiting" id="ps0">
+              <div class="pstep-icon">📐</div>
+              <div class="pstep-info">
+                <div class="pstep-name">ROI Normalisation</div>
+                <div class="pstep-sub">normalize_fallback → z-score · [0,1]</div>
+              </div>
+              <div class="pstep-st">WAITING</div>
+            </div>
+            <div class="pstep waiting" id="ps1">
+              <div class="pstep-icon">🌊</div>
+              <div class="pstep-info">
+                <div class="pstep-name">Log-Gabor Enhancement</div>
+                <div class="pstep-sub">apply_log_gabor · 4 orientations · f₀=0.15</div>
+              </div>
+              <div class="pstep-st">WAITING</div>
+            </div>
+            <div class="pstep waiting" id="ps2">
+              <div class="pstep-icon">🔽</div>
+              <div class="pstep-info">
+                <div class="pstep-name">Encoder Path</div>
+                <div class="pstep-sub">1→64→128→256→512 ch · skip connections</div>
+              </div>
+              <div class="pstep-st">WAITING</div>
+            </div>
+            <div class="pstep waiting" id="ps3">
+              <div class="pstep-icon">⚙️</div>
+              <div class="pstep-info">
+                <div class="pstep-name">Bottleneck</div>
+                <div class="pstep-sub">512→1024 ch · Conv+ReLU ×2</div>
+              </div>
+              <div class="pstep-st">WAITING</div>
+            </div>
+            <div class="pstep waiting" id="ps4">
+              <div class="pstep-icon">🔼</div>
+              <div class="pstep-info">
+                <div class="pstep-name">Decoder + 1×1 Conv</div>
+                <div class="pstep-sub">Upsample+ConvTranspose2d · 4-class logits → argmax</div>
+              </div>
+              <div class="pstep-st">WAITING</div>
+            </div>
+          </div>
+
+          <button class="btn btn-primary" id="btn-run" disabled>
+            <span id="btn-txt">Upload an MRI image to begin</span>
+          </button>
+
+        </div>
+      </div>
+    </div>
+
+    
+    <div>
+      <div class="card">
+        <div class="card-hdr">
+          <div class="chdr-dot" style="background:var(--myo)"></div>
+          <span class="chdr-lbl">Output — Segmentation Map (Trained Model)</span>
+        </div>
+        <div class="card-body">
+
+          <div class="out-placeholder" id="out-placeholder">
+            <div class="opi">🗺️</div>
+            <span>Segmentation will appear here</span>
+          </div>
+          <div class="out-img-wrap" id="out-img-wrap">
+            <img id="out-img" alt="Segmentation output">
+          </div>
+
+          <div class="legend" id="legend">
+            <div class="leg-item">
+              <div class="leg-dot" style="background:var(--lv)"></div><span>Left Ventricle (LV)</span>
+            </div>
+            <div class="leg-item">
+              <div class="leg-dot" style="background:var(--rv)"></div><span>Right Ventricle (RV)</span>
+            </div>
+            <div class="leg-item">
+              <div class="leg-dot" style="background:var(--myo)"></div><span>Myocardium (MYO)</span>
+            </div>
+          </div>
+
+          
+          <div class="metrics-grid" id="metrics-grid">
+            <div class="metric-card">
+              <div class="metric-val" id="m-lv" style="color:var(--lv)">—</div>
+              <div class="metric-lbl">LV Pixels</div>
+              <div class="metric-sub" id="m-lv-pct">—</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-val" id="m-rv" style="color:var(--rv)">—</div>
+              <div class="metric-lbl">RV Pixels</div>
+              <div class="metric-sub" id="m-rv-pct">—</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-val" id="m-myo" style="color:var(--myo)">—</div>
+              <div class="metric-lbl">MYO Pixels</div>
+              <div class="metric-sub" id="m-myo-pct">—</div>
+            </div>
+          </div>
+
+          
+          <div class="disease-panel" id="disease-panel">
+            <div class="dp-title">▸ Clinical Indicators (area-ratio estimates)</div>
+            <div class="dp-row">
+              <span class="dp-name">Dilated Cardiomyopathy (DCM)</span>
+              <span class="dbadge bn" id="d-dcm">—</span>
+            </div>
+            <div class="dp-row">
+              <span class="dp-name">Hypertrophic Cardiomyopathy (HCM)</span>
+              <span class="dbadge bn" id="d-hcm">—</span>
+            </div>
+            <div class="dp-row">
+              <span class="dp-name">RV Enlargement</span>
+              <span class="dbadge bn" id="d-rv">—</span>
+            </div>
+            <div class="dp-row">
+              <span class="dp-name">LV/RV ratio</span>
+              <span class="dbadge bn" id="d-ratio">—</span>
+            </div>
+            <div class="dp-row">
+              <span class="dp-name">MYO/LV ratio</span>
+              <span class="dbadge bn" id="d-myo-ratio">—</span>
+            </div>
+            <div class="dp-note">⚠ Heuristic estimates based on segmented area ratios. Not a clinical diagnosis.</div>
+          </div>
+
+          <button class="btn btn-green" id="btn-dl" onclick="downloadResult()">
+            ⬇ Download Segmentation PNG
+          </button>
+
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    CARDIOSEG · TRAINED ON ACDC DATASET · U-NET + ROI NORM + LOG-GABOR
+  </footer>
+
+  <script>
+    // ── Config ────────────────────────────────────────────────────────────────
+    const API = '';   // same origin — Flask serves both frontend and API
+
+    // ── DOM refs ──────────────────────────────────────────────────────────────
+    const uploadZone = document.getElementById('upload-zone');
+    const fileInput = document.getElementById('file-input');
+    const previewWrap = document.getElementById('preview-wrap');
+    const previewImg = document.getElementById('preview-img');
+    const btnRun = document.getElementById('btn-run');
+    const btnTxt = document.getElementById('btn-txt');
+    const outPH = document.getElementById('out-placeholder');
+    const outImgWrap = document.getElementById('out-img-wrap');
+    const outImg = document.getElementById('out-img');
+    const legend = document.getElementById('legend');
+    const metricsGrid = document.getElementById('metrics-grid');
+    const diseasePanel = document.getElementById('disease-panel');
+    const btnDL = document.getElementById('btn-dl');
+
+    let selectedFile = null;
+    let lastOverlayB64 = null;
+
+    // ── Server health check ───────────────────────────────────────────────────
+    async function checkServer() {
+      try {
+        const r = await fetch(`${API}/health`);
+        const d = await r.json();
+        const dot = document.getElementById('status-dot');
+        const label = document.getElementById('server-label');
+        if (d.status === 'ok') {
+          dot.classList.remove('red');
+          label.textContent = `SERVER ONLINE · ${d.device.toUpperCase()} · `
+            + (d.model_loaded ? 'MODEL LOADED' : 'NO WEIGHTS');
+          if (!d.model_loaded) {
+            showToast('⚠ unet_final.pth not found — train first with train_final.py', true);
+          }
+        }
+      } catch {
+        document.getElementById('status-dot').classList.add('red');
+        document.getElementById('server-label').textContent = 'SERVER OFFLINE';
+        showToast('⚠ Cannot reach Flask server at localhost:5000', true);
+      }
+    }
+    checkServer();
+    setInterval(checkServer, 30000);
+
+    // ── Toast ─────────────────────────────────────────────────────────────────
+    function showToast(msg, isErr = false) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.className = 'toast show' + (isErr ? ' err' : '');
+      setTimeout(() => t.classList.remove('show'), 3500);
+    }
+
+    // ── Upload handling ───────────────────────────────────────────────────────
+    uploadZone.addEventListener('dragover', e => {
+      e.preventDefault(); uploadZone.classList.add('drag');
+    });
+    uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('drag'));
+    uploadZone.addEventListener('drop', e => {
+      e.preventDefault(); uploadZone.classList.remove('drag');
+      const f = e.dataTransfer.files[0];
+      if (f) loadFile(f);
+    });
+    fileInput.addEventListener('change', e => {
+      if (e.target.files[0]) loadFile(e.target.files[0]);
+    });
+
+    function loadFile(f) {
+      if (!f.type.startsWith('image/')) {
+        showToast('Please upload an image file (PNG, JPEG, TIFF)', true);
+        return;
+      }
+      selectedFile = f;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        previewImg.src = ev.target.result;
+        uploadZone.style.display = 'none';
+        previewWrap.style.display = 'block';
+        btnRun.disabled = false;
+        btnTxt.textContent = 'Run Segmentation  →  Trained U-Net';
+        resetOutput();
+      };
+      reader.readAsDataURL(f);
+    }
+
+    function resetAll() {
+      selectedFile = null;
+      uploadZone.style.display = 'block';
+      previewWrap.style.display = 'none';
+      fileInput.value = '';
+      btnRun.disabled = true;
+      btnTxt.textContent = 'Upload an MRI image to begin';
+      resetOutput();
+      resetSteps();
+    }
+
+    function resetOutput() {
+      outPH.style.display = 'flex';
+      outImgWrap.style.display = 'none';
+      legend.style.display = 'none';
+      metricsGrid.style.display = 'none';
+      diseasePanel.style.display = 'none';
+      btnDL.style.display = 'none';
+      lastOverlayB64 = null;
+    }
+
+    // ── Pipeline step UI ──────────────────────────────────────────────────────
+    const psIds = ['ps0', 'ps1', 'ps2', 'ps3', 'ps4'];
+
+    function setStep(id, state) {
+      const el = document.getElementById(id);
+      const stEl = el.querySelector('.pstep-st');
+      el.className = `pstep ${state}`;
+      if (state === 'active') stEl.innerHTML = '<div class="spinner"></div>';
+      if (state === 'done') stEl.textContent = 'DONE ✓';
+      if (state === 'waiting') stEl.textContent = 'WAITING';
+    }
+
+    function resetSteps() { psIds.forEach(id => setStep(id, 'waiting')); }
+
+    const stepMs = [500, 650, 900, 350, 800];
+
+    async function animatePipeline() {
+      resetSteps();
+      for (let i = 0; i < psIds.length; i++) {
+        setStep(psIds[i], 'active');
+        await delay(stepMs[i]);
+        setStep(psIds[i], 'done');
+      }
+    }
+
+    function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+    // ── Metrics helpers ───────────────────────────────────────────────────────
+    function fmtNum(n) {
+      return n > 9999 ? (n / 1000).toFixed(1) + 'k' : n.toLocaleString();
+    }
+
+    function badgeClass(level) {
+      return { HIGH: 'bh', MODERATE: 'bm', LOW: 'bl' }[level] ?? 'bn';
+    }
+
+    function setBadge(id, value) {
+      const el = document.getElementById(id);
+      el.textContent = value;
+      el.className = `dbadge ${badgeClass(value)}`;
+    }
+
+    // ── Main predict ──────────────────────────────────────────────────────────
+    async function runPrediction() {
+      if (!selectedFile) return;
+
+      btnRun.disabled = true;
+      btnTxt.textContent = 'Sending to server…';
+      resetOutput();
+
+      // Build form data — file goes to Flask /predict
+      const fd = new FormData();
+      fd.append('image', selectedFile);
+
+      // Run pipeline animation concurrently with actual server request
+      const animPromise = animatePipeline();
+
+      try {
+        const resp = await fetch(`${API}/predict`, {
+          method: 'POST',
+          body: fd,
+        });
+
+        if (!resp.ok) {
+          const err = await resp.json().catch(() => ({ error: resp.statusText }));
+          throw new Error(err.error || 'Server error');
+        }
+
+        const data = await resp.json();
+        await animPromise;   // wait for animation to finish
+
+        // ── Show overlay PNG returned from Flask ──────────────────────────
+        outPH.style.display = 'none';
+        outImgWrap.style.display = 'block';
+        outImg.src = `data:image/png;base64,${data.overlay_png}`;
+        outImg.classList.add('fade-up');
+        lastOverlayB64 = data.overlay_png;
+
+        // ── Legend ────────────────────────────────────────────────────────
+        legend.style.display = 'flex';
+
+        // ── Metrics ───────────────────────────────────────────────────────
+        const m = data.metrics;
+        metricsGrid.style.display = 'grid';
+        document.getElementById('m-lv').textContent = fmtNum(m.lv);
+        document.getElementById('m-lv-pct').textContent = m.lv_pct + '%';
+        document.getElementById('m-rv').textContent = fmtNum(m.rv);
+        document.getElementById('m-rv-pct').textContent = m.rv_pct + '%';
+        document.getElementById('m-myo').textContent = fmtNum(m.myo);
+        document.getElementById('m-myo-pct').textContent = m.myo_pct + '%';
+
+        // ── Disease indicators ────────────────────────────────────────────
+        const ind = data.indicators;
+        diseasePanel.style.display = 'block';
+        setBadge('d-dcm', ind.dcm);
+        setBadge('d-hcm', ind.hcm);
+        setBadge('d-rv', ind.rv_enlarg);
+        document.getElementById('d-ratio').textContent = `LV/RV = ${ind.lv_rv_ratio}`;
+        document.getElementById('d-myo-ratio').textContent = `MYO/LV = ${ind.myo_lv_ratio}`;
+
+        // ── Download button ───────────────────────────────────────────────
+        btnDL.style.display = 'flex';
+
+        btnTxt.textContent = '↺ Run Again';
+        showToast('✓ Segmentation complete');
+
+      } catch (err) {
+        await animPromise;
+        showToast('Error: ' + err.message, true);
+        btnTxt.textContent = 'Retry Segmentation';
+        resetSteps();
+      } finally {
+        btnRun.disabled = false;
+      }
+    }
+
+    btnRun.addEventListener('click', runPrediction);
+
+    // ── Download ──────────────────────────────────────────────────────────────
+    function downloadResult() {
+      if (!lastOverlayB64) return;
+      const link = document.createElement('a');
+      link.download = `cardioseg_${Date.now()}.png`;
+      link.href = `data:image/png;base64,${lastOverlayB64}`;
+      link.click();
+    }
+  </script>
+</body>
+
+</html>
